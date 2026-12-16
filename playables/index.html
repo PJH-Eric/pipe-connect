@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<script src="https://www.youtube.com/game_api/v1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2238">
+<title>水管接通</title>
+<meta name="description" content="旋轉水管，把水送到每個角落。">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="boot-loading" role="status" aria-live="polite">水管接通載入中…</div>
+<div id="app" data-screen="boot">
+  <header id="topbar" class="topbar">
+    <div class="top-left">
+      <button id="btn-back" class="icon-btn" type="button" hidden></button>
+    </div>
+    <div class="top-title" id="top-title"></div>
+    <div class="top-right">
+      <button id="btn-pause" class="icon-btn" type="button" hidden></button>
+      <button id="btn-lang" class="icon-btn" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+      <button id="btn-settings" class="icon-btn" type="button" aria-haspopup="dialog"></button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="overlays" role="region"></div>
+<noscript><p style="padding:24px;color:#fff">這個遊戲需要開啟 JavaScript 才能玩。</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
