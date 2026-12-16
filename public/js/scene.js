@@ -404,6 +404,21 @@ export class PipeScene {
     this.puddles.renderOrder = 1;
     this.puddles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3);
 
+    // 漏水標記：開口上方一顆白色水滴加深色外框，不靠顏色也認得出哪裡在漏
+    const dropShape = (k) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0.24 * k + 0.02);
+      sh.bezierCurveTo(0.05 * k, 0.12 * k, 0.15 * k, 0.02 * k, 0.15 * k, -0.07 * k);
+      sh.absarc(0, -0.07 * k, 0.15 * k, 0, -Math.PI, true);
+      sh.bezierCurveTo(-0.15 * k, 0.02 * k, -0.05 * k, 0.12 * k, 0, 0.24 * k + 0.02);
+      const g = new THREE.ShapeGeometry(sh, 10).rotateX(-HALF_PI);
+      this.disposables.push(g);
+      return g;
+    };
+    this.leakEdge = add(new THREE.InstancedMesh(dropShape(1.1), mat({ color: 0x0b1620, roughness: 1 }), 96));
+    this.leakMark = add(new THREE.InstancedMesh(dropShape(0.76), mat({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4 }), 96));
+    this.leakEdge.count = this.leakMark.count = 0;
+
     // 已接通水管的流向紋：白色小箭頭沿水流方向（離水源由近到遠）滑過水管上方，不靠顏色也看得出哪些管線有水
     this.streamMesh = add(new THREE.InstancedMesh(this.base.chevron, mat({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.3 }), 96));
     this.streamMesh.count = 0;
@@ -1119,6 +1134,18 @@ export class PipeScene {
     this.drops.count = k;
     this.drops.instanceMatrix.needsUpdate = true;
     if (this.drops.instanceColor) this.drops.instanceColor.needsUpdate = true;
+    let q = 0;
+    for (const leak of list) {
+      const p = this._cellPos(leak.i);
+      const { dx, dy } = DIRS[leak.d];
+      const s = this.reduced ? 1 : 1 + 0.08 * Math.sin(now / 260 + leak.i);
+      m4.makeScale(s, 1, s).setPosition(p.x + dx * 0.5, PIPE_Y + PIPE_R + 0.12, p.z + dy * 0.5);
+      this.leakEdge.setMatrixAt(q, m4);
+      m4.setPosition(p.x + dx * 0.5, PIPE_Y + PIPE_R + 0.135, p.z + dy * 0.5);
+      this.leakMark.setMatrixAt(q++, m4);
+    }
+    this.leakEdge.count = this.leakMark.count = q;
+    this.leakEdge.instanceMatrix.needsUpdate = this.leakMark.instanceMatrix.needsUpdate = true;
     // 水灘：放在開口外側、兩塊地磚的交界上，壓扁成橢圓順著漏水方向
     let n = 0;
     for (const leak of list) {
@@ -1147,8 +1174,8 @@ export class PipeScene {
     this.disposables = [];
     this.geoCache.forEach((g) => g.dispose());
     this.geoCache.clear();
-    [this.tiles, this.rivets, this.drops, this.puddles, this.streamMesh].forEach((m) => m?.dispose?.());
-    this.tiles = this.rivets = this.drops = this.puddles = this.streamMesh = this.cursorMesh = null;
+    [this.tiles, this.rivets, this.drops, this.puddles, this.leakEdge, this.leakMark, this.streamMesh].forEach((m) => m?.dispose?.());
+    this.tiles = this.rivets = this.drops = this.puddles = this.leakEdge = this.leakMark = this.streamMesh = this.cursorMesh = null;
     this.cells = [];
     this.leaks = [];
     this.streams = [];
