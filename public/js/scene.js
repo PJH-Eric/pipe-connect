@@ -148,6 +148,7 @@ export class PipeScene {
     this.dirty = true;
     this.cursor = -1;
     this.leaks = [];
+    this.streams = [];
     this.celebrateAt = 0;
     // 省電：ticks 是畫面更新的機會，renders 是真的有重畫的次數（巡檢會看兩者的比例）
     this.stats = { ticks: 0, renders: 0 };
@@ -403,6 +404,11 @@ export class PipeScene {
     this.puddles.renderOrder = 1;
     this.puddles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3);
 
+    // 已接通水管的流向紋：白色小箭頭沿水流方向（離水源由近到遠）滑過水管上方，不靠顏色也看得出哪些管線有水
+    this.streamMesh = add(new THREE.InstancedMesh(this.base.chevron, mat({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.3 }), 96));
+    this.streamMesh.count = 0;
+    this.streams = [];
+
     // 水管
     const brass = mat({ color: 0xf2b53a, metalness: 0.85, roughness: 0.22, emissive: 0x3a2500, emissiveIntensity: 0.2, envMapIntensity: 1.2 });
     const flowMat = mat({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.3 });
@@ -559,6 +565,20 @@ export class PipeScene {
       }
     });
     this.leaks = result.leaks.filter((l) => result.color[l.i] !== 0).slice(0, 96);
+    // 流向紋：每個有水的非水源格，往「離水源更遠一格」的已接通鄰格各放一支箭頭
+    this.streams = [];
+    if (this.board) {
+      const b = this.board;
+      for (let i = 0; i < b.cells.length && this.streams.length < 96; i++) {
+        if (result.color[i] <= 0 || b.cells[i].src) continue;
+        const m = curMask(b.cells[i]);
+        for (let d = 0; d < 4; d++) {
+          if (!(m & DIRS[d].bit)) continue;
+          const j = neighbor(b, i, d);
+          if (j >= 0 && curMask(b.cells[j]) & DIRS[d].opp && result.dist[j] === result.dist[i] + 1) this.streams.push({ i, d });
+        }
+      }
+    }
     this._paintTiles();
     this.dirty = true;
   }
@@ -1004,12 +1024,13 @@ export class PipeScene {
       }
     }
     // 只剩漏水的水滴在動時不需要每一幀都畫，隔一幀畫一次（約 30fps）就夠順，手機比較不耗電
-    const ambient = this.leaks.length > 0 || this.hasFlows;
+    const ambient = this.leaks.length > 0 || this.hasFlows || this.streams.length > 0;
     if (!busy && !this.dirty && ambient && !this.reduced) {
       this.skipDrop = !this.skipDrop;
       if (this.skipDrop) return;
     }
     if (this.drops) busy = this._animateDrops(now) || busy;
+    if (this.streamMesh) busy = this._animateStreams(now) || busy;
     // 水龍頭出水口的箭頭往外滑動（從水塔邊滑到接頭前，越遠越淡出）
     if (!this.reduced && this.hasFlows) {
       for (const c of this.cells) {
@@ -1050,6 +1071,28 @@ export class PipeScene {
       // 盤面真的畫出來了，才通知外面（開局倒數從這裡才開始算）
       if (this.firstFrame.length) this.firstFrame.splice(0).forEach((fn) => fn());
     }
+  }
+
+  _animateStreams(now) {
+    const list = this.streams;
+    const m4 = M();
+    const eul = new THREE.Euler();
+    let k = 0;
+    for (const st of list) {
+      const p = this._cellPos(st.i);
+      const { dx, dy } = DIRS[st.d];
+      const t = this.reduced ? 0.5 : (now / 1100 + st.i * 0.23) % 1;
+      const out = -0.12 + t * 0.5;
+      const sc = 1.0 * (0.45 + 0.55 * Math.sin(t * Math.PI));
+      // 圓錐尖端預設朝 +Y：放倒並指向水流方向（跟水龍頭的箭頭同一套轉法）
+      eul.set(dy !== 0 ? (dy > 0 ? HALF_PI : -HALF_PI) : 0, 0, dx !== 0 ? (dx > 0 ? -HALF_PI : HALF_PI) : 0);
+      m4.makeRotationFromEuler(eul);
+      m4.scale(new THREE.Vector3(sc, sc, sc)).setPosition(p.x + dx * out, PIPE_Y + PIPE_R + 0.1, p.z + dy * out);
+      this.streamMesh.setMatrixAt(k++, m4);
+    }
+    this.streamMesh.count = k;
+    this.streamMesh.instanceMatrix.needsUpdate = true;
+    return k > 0 && !this.reduced;
   }
 
   _animateDrops(now) {
@@ -1104,10 +1147,11 @@ export class PipeScene {
     this.disposables = [];
     this.geoCache.forEach((g) => g.dispose());
     this.geoCache.clear();
-    [this.tiles, this.rivets, this.drops, this.puddles].forEach((m) => m?.dispose?.());
-    this.tiles = this.rivets = this.drops = this.puddles = this.cursorMesh = null;
+    [this.tiles, this.rivets, this.drops, this.puddles, this.streamMesh].forEach((m) => m?.dispose?.());
+    this.tiles = this.rivets = this.drops = this.puddles = this.streamMesh = this.cursorMesh = null;
     this.cells = [];
     this.leaks = [];
+    this.streams = [];
     this.cursor = -1;
     this.board = null;
   }

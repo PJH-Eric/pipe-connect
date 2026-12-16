@@ -52,14 +52,17 @@ export function gameScreen(params, ctx) {
   };
   const chipMoves = chip('moves', 'chip-moves');
   const chipTime = chip('clock', 'chip-time');
-  const chipWet = chip('drop', 'chip-wet');
+  const chipWet = chip('drop', 'chip-wet chip-primary');
+  // 已接通數是這一局最主要的進度：數字加一條進度條，一眼看出離完成多遠
+  const wetBar = h('i', { class: 'chip-bar-fill' });
+  chipWet.root.append(h('span', { class: 'chip-bar', 'aria-hidden': 'true' }, wetBar));
   const elWarn = h('div', { class: 'hud-warn', role: 'status', hidden: true });
-  const hud = h('div', { class: 'hud' }, h('div', { class: 'hud-head' }, elLabel, elTags, elStars), h('div', { class: 'hud-chips' }, chipMoves.root, chipTime.root, chipWet.root), elWarn);
+  const hud = h('div', { class: 'hud' }, h('div', { class: 'hud-head' }, elLabel, elTags, elStars), h('div', { class: 'hud-chips' }, chipWet.root, chipMoves.root, chipTime.root), elWarn);
 
   const btnUndo = Button({ ico: 'undo', label: '', onClick: () => doUndo() });
   const btnHint = Button({ ico: 'hint', label: '', badge: '', onClick: () => doHint() });
-  const btnRestart = Button({ ico: 'restart', label: '', onClick: () => askRestart() });
-  const bar = h('div', { class: 'bar' }, btnUndo, btnHint, btnRestart);
+  // 「重來」移到暫停選單，不再和復原、提示並排，避免連點時誤觸
+  const bar = h('div', { class: 'bar' }, btnUndo, btnHint);
 
   const stageHost = h('div', { class: 'stage-host' });
   const tip = h('div', { class: 'cd-tip' });
@@ -95,7 +98,6 @@ export function gameScreen(params, ctx) {
     chipWet.name.textContent = t('game.wet');
     btnUndo.querySelector('.btn-label').textContent = t('game.undo');
     btnHint.querySelector('.btn-label').textContent = t('game.hint');
-    btnRestart.querySelector('.btn-label').textContent = t('game.restart');
     for (const [btn, key] of [[btnZoomIn, 'game.zoomIn'], [btnZoomOut, 'game.zoomOut'], [btnView, 'game.resetView']]) {
       btn.setAttribute('aria-label', t(key));
       btn.title = t(key);
@@ -116,7 +118,7 @@ export function gameScreen(params, ctx) {
     chipWet.value.textContent = `${f.wet} / ${session.board.cells.length}`;
     btnUndo.disabled = cd.active || !session.canUndo;
     btnHint.disabled = cd.active || !session.canHint;
-    btnRestart.disabled = cd.active;
+    wetBar.style.width = `${Math.round((f.wet / session.board.cells.length) * 100)}%`;
     btnHint.querySelector('.btn-badge').textContent = session.hintsLeft === Infinity ? '∞' : String(session.hintsLeft);
     refreshStars();
     elWarn.hidden = !f.mixed;
@@ -385,7 +387,7 @@ export function gameScreen(params, ctx) {
       closeLabel: t('pause.resume'),
       body: h('div', { class: 'menu-col' },
         Button({ ico: 'play', label: t('pause.resume'), variant: 'primary', size: 'lg', onClick: close() }),
-        Button({ ico: 'restart', label: t('pause.restart'), size: 'lg', onClick: close(restart) }),
+        Button({ ico: 'restart', label: t('pause.restart'), size: 'lg', onClick: close(askRestart) }),
         Button({ ico: 'list', label: t('result.back.' + params.mode), size: 'lg', onClick: close(() => ctx.back()) }),
         Button({ ico: 'home', label: t('result.home'), size: 'lg', onClick: close(() => ctx.home()) }),
       ),

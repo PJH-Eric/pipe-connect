@@ -560,3 +560,15 @@ html:lang(en) .home-support .support-label[lang="en"] { display: inline; }
   }
   .home-support > [aria-hidden="true"] { font-size: 1rem; }
 }
+
+/* ===== UX：已接通數為主要進度；重來移到暫停選單，操作列只剩復原與提示 ===== */
+.hud-chips { grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr)); }
+.bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chip-primary { position: relative; border-color: var(--accent); overflow: hidden; }
+.chip-primary .chip-value { font-size: 19px; }
+.chip-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .12); }
+.chip-bar-fill { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
+@media (orientation: landscape) and (min-width: 560px) {
+  .hud-chips { grid-template-columns: minmax(0, 1fr); }
+  .bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
