@@ -491,8 +491,8 @@ button, a, [role="switch"] { touch-action: manipulation; }
   .modal-settings .set { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; }
   .modal-settings .modal-foot { padding-top: 6px; padding-bottom: 12px; }
   :root { --top-h: 48px; }
-  .icon-btn { width: 40px; height: 40px; }
-  .pill-btn { min-height: 40px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .pill-btn { min-height: 44px; }
   .modal-head { padding-top: 10px; }
   .modal-menu .menu-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modal-menu { width: min(100%, 560px); }
