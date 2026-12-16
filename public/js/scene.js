@@ -842,6 +842,7 @@ export class PipeScene {
       if (this.pointers.size === 2) {
         const [a, b] = [...this.pointers.values()];
         a.moved = b.moved = true;
+        this._multiAt = performance.now();
         gesture = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
       }
     });
@@ -854,11 +855,12 @@ export class PipeScene {
       const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
       p.x = ev.clientX;
       p.y = ev.clientY;
-      if (!p.moved && Math.hypot(p.x - p.sx, p.y - p.sy) > 9) p.moved = true;
+      if (!p.moved && Math.hypot(p.x - p.sx, p.y - p.sy) > (ev.pointerType === 'mouse' ? 6 : 12)) p.moved = true;
       if (this.pointers.size === 2 && gesture) {
         const [a, b] = [...this.pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+        this._multiAt = performance.now();
         this.view.zoom *= d / (gesture.d || d);
         this._pan(cx - gesture.cx, cy - gesture.cy);
         gesture = { d, cx, cy };
@@ -880,7 +882,9 @@ export class PipeScene {
       if (!p) return;
       this.pointers.delete(ev.pointerId);
       if (this.pointers.size < 2) gesture = null;
-      if (ev.type === 'pointerup' && !p.moved && !p.pan && this.pointers.size === 0) {
+      /* 雙指縮放剛結束 350ms 內的單點一律忽略，避免放手時誤轉水管 */
+      const afterPinch = this._multiAt && performance.now() - this._multiAt < 350;
+      if (ev.type === 'pointerup' && !afterPinch && !p.moved && !p.pan && this.pointers.size === 0) {
         const i = this._pick(ev);
         if (i >= 0) this.handlers.onTap?.(i);
       }

@@ -480,4 +480,11 @@ await test('語系：三個語言的 key 完全一致、沒有空字串、參數
   }
 });
 
+await test('雙指縮放後短時間內的單點與拖動位移門檻仍在', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../public/js/scene.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('_multiAt') && src.includes('afterPinch'), '縮放後的單點忽略機制不見了');
+  assert.ok(/pointerType === 'mouse' \? 6 : 12/.test(src), '拖動位移門檻不見了');
+});
+
 console.log(`規則測試全部通過：${passed} 項`);
